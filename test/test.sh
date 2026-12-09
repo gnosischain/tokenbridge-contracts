@@ -4,9 +4,18 @@ set -e
 
 trap cleanup EXIT
 
+# Prefer the standalone docker-compose (v1) when present, else the docker compose plugin (v2).
+docker_compose() {
+  if command -v docker-compose >/dev/null 2>&1; then
+    docker-compose "$@"
+  else
+    docker compose "$@"
+  fi
+}
+
 cleanup() {
   if [ "$KEEP_RUNNING" != true ]; then
-    docker-compose -f test/docker-compose.yml down
+    docker_compose -f test/docker-compose.yml down
   fi
 }
 cleanup
@@ -25,7 +34,7 @@ if [ "$SOLIDITY_COVERAGE" = true ]; then
   done
 
   echo "Deploy Compound protocol contracts"
-  PROVIDER=http://host.docker.internal:8545 docker-compose -f test/docker-compose.yml up compound || true
+  PROVIDER=http://host.docker.internal:8545 docker_compose -f test/docker-compose.yml up compound || true
 
   wait $pid
 else
@@ -33,10 +42,10 @@ else
     echo "Using existing ganache instance"
   else
     echo "Starting our own ganache instance"
-    docker-compose -f test/docker-compose.yml up -d ganache
+    docker_compose -f test/docker-compose.yml up -d ganache
     sleep 5
     echo "Deploy Compound protocol contracts"
-    PROVIDER=http://ganache:8545 docker-compose -f test/docker-compose.yml up compound || true
+    PROVIDER=http://ganache:8545 docker_compose -f test/docker-compose.yml up compound || true
   fi
   node_modules/.bin/truffle test --network ganache "$@"
 fi
