@@ -1,0 +1,16 @@
+[profile.default]
+src = 'contracts'
+test = 'test-foundry'
+out = 'out'
+libs = ['lib']
+remappings = [
+    "forge-std/=lib/forge-std/src/",
+    "openzeppelin-solidity/=node_modules/openzeppelin-solidity/"
+]
+optimizer = true
+optimizer-runs = 10
+auto_detect_solc = true
+fs_permissions = [{ access = "read", path = "./out" }]
+
+[fuzz]
+runs = 2000
