@@ -184,11 +184,12 @@ contract MessageProcessor is EternalStorage {
         address _executor,
         bytes32 _messageId,
         uint256 _gasLimit,
+        uint256 _minGasLimit,
         uint8, /* dataType */
         uint256 _sourceChainId,
         bytes memory _data
     ) internal {
-        bool status = _passMessage(_sender, _executor, _data, _gasLimit, _messageId, _sourceChainId);
+        bool status = _passMessage(_sender, _executor, _data, _gasLimit, _minGasLimit, _messageId, _sourceChainId);
 
         setMessageCallStatus(_messageId, status);
         if (!status) {
@@ -205,6 +206,8 @@ contract MessageProcessor is EternalStorage {
     * @param _contract address of an executor contract.
     * @param _data calldata for a call to executor.
     * @param _gas gas limit for a call to executor. 2^32 - 1, if caller will pass all available gas for the execution.
+    * @param _minGas minimum gas that must be available for a call to executor (the message header gas limit).
+    * Only enforced separately when _gas is 2^32 - 1; otherwise _gas itself is enforced.
     * @param _messageId id of the processed message.
     * @param _sourceChainId source chain id is of the received message.
     */
@@ -213,6 +216,7 @@ contract MessageProcessor is EternalStorage {
         address _contract,
         bytes _data,
         uint256 _gas,
+        uint256 _minGas,
         bytes32 _messageId,
         uint256 _sourceChainId
     ) internal returns (bool) {
@@ -230,7 +234,9 @@ contract MessageProcessor is EternalStorage {
         // only because the oracle provides incorrect gas limit for the transaction
         // This check is needed here in order to force contract to pass exactly the requested amount of gas.
         // Avoiding it may lead to the unwanted message failure in some extreme cases.
-        require(_gas == 0xffffffff || (gasleft() * 63) / 64 > _gas);
+        // With the auto gas limit (_gas == 2^32 - 1) the callee must still get at least the header gas limit (_minGas).
+        // Otherwise a relayer could choose tx.gas so that the callee is starved below what the sender asked for.
+        require((gasleft() * 63) / 64 > (_gas == 0xffffffff ? _minGas : _gas));
 
         bool status = _contract.call.gas(_gas)(_data);
         _validateExecutionStatus(status);

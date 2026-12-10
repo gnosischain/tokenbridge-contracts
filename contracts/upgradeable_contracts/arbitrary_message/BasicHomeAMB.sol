@@ -84,7 +84,7 @@ contract BasicHomeAMB is BasicAMB, MessageDelivery {
 
         require(_isMessageVersionValid(messageId));
         require(_isDestinationChainIdValid(chainIds[1]));
-        processMessage(sender, executor, messageId, gasLimit, dataType, chainIds[0], data);
+        processMessage(sender, executor, messageId, gasLimit, gasLimit, dataType, chainIds[0], data);
     }
 
     function submitSignature(bytes signature, bytes message) external onlyValidator {

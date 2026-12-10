@@ -12,17 +12,17 @@ jobs:
         uses: bruceadams/get-release@v1.2.1
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - uses: actions/setup-node@v1
+      - uses: actions/setup-node@v4
         with:
           node-version: 10
-      - uses: actions/checkout@v2
-      - uses: actions/cache@v2
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
         id: npm-cache
         with:
           path: node_modules
           key: ${{ runner.os }}-node_modules-${{ hashFiles('**/package-lock.json') }}
       - run: npm install
-        if: ${{ !steps.npm-cache.outputs.cache-hit }}
+        if: steps.npm-cache.outputs.cache-hit != 'true'
       - run: npm run flatten
       - run: zip flats $(find flats -name '*.sol')
       - uses: actions/upload-release-asset@v1.0.2

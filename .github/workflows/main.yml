@@ -6,48 +6,48 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/setup-node@v1
+      - uses: actions/setup-node@v4
         with:
           node-version: 10
-      - uses: actions/checkout@v2
-      - uses: actions/cache@v2
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
         id: npm-cache
         with:
           path: node_modules
           key: ${{ runner.os }}-node_modules-${{ hashFiles('**/package-lock.json') }}
       - run: npm install
-        if: ${{ !steps.npm-cache.outputs.cache-hit }}
+        if: steps.npm-cache.outputs.cache-hit != 'true'
       - run: npm run lint
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/setup-node@v1
+      - uses: actions/setup-node@v4
         with:
           node-version: 10
-      - uses: actions/checkout@v2
-      - uses: actions/cache@v2
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
         id: npm-cache
         with:
           path: node_modules
           key: ${{ runner.os }}-node_modules-${{ hashFiles('**/package-lock.json') }}
       - run: npm install
-        if: ${{ !steps.npm-cache.outputs.cache-hit }}
+        if: steps.npm-cache.outputs.cache-hit != 'true'
       - run: npm run test
   gasreport:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/tags')
     steps:
-      - uses: actions/setup-node@v1
+      - uses: actions/setup-node@v4
         with:
           node-version: 10
-      - uses: actions/checkout@v2
-      - uses: actions/cache@v2
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
         id: npm-cache
         with:
           path: node_modules
           key: ${{ runner.os }}-node_modules-${{ hashFiles('**/package-lock.json') }}
       - run: npm install
-        if: ${{ !steps.npm-cache.outputs.cache-hit }}
+        if: steps.npm-cache.outputs.cache-hit != 'true'
       - run: npm run test:gasreport:ci
         env:
           CC_SECRET: ${{ secrets.CC_SECRET }}
@@ -55,17 +55,17 @@ jobs:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/tags')  || contains(github.event.head_commit.message, 'coverage')
     steps:
-      - uses: actions/setup-node@v1
+      - uses: actions/setup-node@v4
         with:
           node-version: 10
-      - uses: actions/checkout@v2
-      - uses: actions/cache@v2
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
         id: npm-cache
         with:
           path: node_modules
           key: ${{ runner.os }}-node_modules-${{ hashFiles('**/package-lock.json') }}
       - run: npm install
-        if: ${{ !steps.npm-cache.outputs.cache-hit }}
+        if: steps.npm-cache.outputs.cache-hit != 'true'
       - run: npm run coverage
       - name: Coveralls
         uses: coverallsapp/github-action@master
@@ -78,7 +78,7 @@ jobs:
       - test
     if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/tags')
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
       - if: startsWith(github.ref, 'refs/tags')
         run: echo "DOCKER_TAGS=${GITHUB_REF#refs/tags/},latest" >> $GITHUB_ENV
       - if: startsWith(github.ref, 'refs/heads')

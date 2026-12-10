@@ -31,6 +31,7 @@ contract BasicForeignAMB is BasicAMB, MessageRelay, MessageDelivery {
             sender,
             executor,
             gasLimit,
+            gasLimit,
             dataType,
             chainIds,
             data
@@ -50,9 +51,13 @@ contract BasicForeignAMB is BasicAMB, MessageRelay, MessageDelivery {
     /**
     * @dev Validates provided signatures and relays a given message. Allows to override the gas limit of the passed message.
     * Usually it makes sense to provide a higher amount of gas for the execution.
+    * The provided gas limit can only increase the signed header gas limit, never decrease it:
+    * a relayer must not be able to starve the receiver below the gas limit the sender asked for.
+    * With _gas == 0xffffffff (auto gas limit), at least the header gas limit must be available for the call.
     * The message is not allowed to fail. The whole tx will be revered if message fails.
     * @param _data bytes to be relayed
     * @param _signatures bytes blob with signatures to be validated
+    * @param _gas gas limit for the call to the executor, must be >= the gas limit from the message header.
     */
     function safeExecuteSignaturesWithGasLimit(bytes _data, bytes _signatures, uint32 _gas) public {
         _allowMessageExecution(_data, _signatures);
@@ -60,13 +65,26 @@ contract BasicForeignAMB is BasicAMB, MessageRelay, MessageDelivery {
         bytes32 msgId;
         address sender;
         address executor;
+        uint32 gasLimit;
         uint8 dataType;
         uint256[2] memory chainIds;
         bytes memory data;
 
-        (msgId, sender, executor, , dataType, chainIds, data) = ArbitraryMessage.unpackData(_data);
+        (msgId, sender, executor, gasLimit, dataType, chainIds, data) = ArbitraryMessage.unpackData(_data);
 
-        _executeMessage(keccak256(abi.encodePacked(_data)), msgId, sender, executor, _gas, dataType, chainIds, data);
+        require(_gas >= gasLimit);
+
+        _executeMessage(
+            keccak256(abi.encodePacked(_data)),
+            msgId,
+            sender,
+            executor,
+            _gas,
+            gasLimit,
+            dataType,
+            chainIds,
+            data
+        );
     }
 
     /**
@@ -100,7 +118,8 @@ contract BasicForeignAMB is BasicAMB, MessageRelay, MessageDelivery {
     * @param msgId id of the processed message.
     * @param sender sender address on the other side.
     * @param executor address of an executor.
-    * @param gasLimit gas limit for a call to executor.
+    * @param gasLimit gas limit for a call to executor, 2^32 - 1 to pass all available gas.
+    * @param minGasLimit minimum gas that must be available for a call to executor (the signed header gas limit).
     * @param dataType AMB message dataType to be included as a part of the header.
     * @param chainIds pair of source and destination chain ids.
     * @param data calldata for a call to executor.
@@ -111,6 +130,7 @@ contract BasicForeignAMB is BasicAMB, MessageRelay, MessageDelivery {
         address sender,
         address executor,
         uint32 gasLimit,
+        uint32 minGasLimit,
         uint8 dataType,
         uint256[2] memory chainIds,
         bytes memory data
@@ -120,7 +140,7 @@ contract BasicForeignAMB is BasicAMB, MessageRelay, MessageDelivery {
         require(!relayedMessages(msgId));
         if (HASHI_IS_ENABLED && HASHI_IS_MANDATORY) require(isApprovedByHashi(hashMsg));
         setRelayedMessages(msgId, true);
-        processMessage(sender, executor, msgId, gasLimit, dataType, chainIds[0], data);
+        processMessage(sender, executor, msgId, gasLimit, minGasLimit, dataType, chainIds[0], data);
     }
 
     function onMessage(
